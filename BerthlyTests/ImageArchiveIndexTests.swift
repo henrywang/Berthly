@@ -35,7 +35,8 @@ struct ImageArchiveIndexTests {
 
     @Test func readsNamesFromTheTopLevelIndexOnly() async throws {
         try await withArchive(["index.json": "docker.io/team/web:1", "nested/index.json": "docker.io/team/other:1"]) { archive in
-            #expect(try await ImageArchiveIndex.imageNames(in: archive) == ["docker.io/team/web:1"])
+            let names = try await ImageArchiveIndex.imageNames(in: archive)
+            #expect(names == ["docker.io/team/web:1"])
         }
     }
 
