@@ -67,11 +67,7 @@ nonisolated enum ContainerCommitArchive {
         let manifest = Manifest(config: configDescriptor, layers: [layerDescriptor])
         result = try contentWriter.create(from: manifest)
         var manifestDescriptor = Descriptor(mediaType: MediaTypes.imageManifest, digest: result.digest.digestString, size: result.size)
-        manifestDescriptor.annotations = [
-            "org.opencontainers.image.ref.name": reference,
-            "io.containerd.image.name": reference,
-            "com.apple.containerization.image.name": reference
-        ]
+        manifestDescriptor.annotations = Dictionary(uniqueKeysWithValues: ImageArchiveIndex.nameAnnotationKeys.map { ($0, reference) })
         manifestDescriptor.platform = platform
 
         let encoder = JSONEncoder()

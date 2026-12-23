@@ -358,7 +358,22 @@ extension LiveContainerService {
         }
     }
 
+    /// Refuses an archive that would replace the image every container VM boots from, or the
+    /// builder image. container 1.8.0 added this check to the CLI's `image load`
+    /// (apple/container#2628), not to `ClientImage.load` or the daemon, so Berthly needs its own.
+    nonisolated static func checkInfraImages(replacedBy names: [String], containerSystemConfig: ContainerSystemConfig) throws {
+        let replaced = try Utility.infraImages(replacedBy: names, containerSystemConfig: containerSystemConfig)
+        guard replaced.isEmpty else {
+            throw ContainerCLIError(
+                exitCode: 1,
+                message: "This archive can't be loaded: it would replace \(replaced.joined(separator: ", ")), which is reserved for container system images."
+            )
+        }
+    }
+
     func loadImagesImpl(from path: String, force: Bool, progress: ProgressUpdateHandler?) async throws -> ImageLoadSummary {
+        let names = try await ImageArchiveIndex.imageNames(in: URL(fileURLWithPath: path))
+        try Self.checkInfraImages(replacedBy: names, containerSystemConfig: await resolvedSystemConfig())
         let result = try await ClientImage.load(from: path, force: force)
         // Unpack like pull does (and like the CLI's `image load`) — a loaded-but-unpacked image
         // can't start a container.

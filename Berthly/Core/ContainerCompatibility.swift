@@ -14,13 +14,13 @@ import Foundation
 /// which nonisolated callers (e.g. test suites) warn on under Swift 6 checking.
 nonisolated enum ContainerCompatibility {
     /// Keep in sync with the `container` SPM package pin (Package.resolved / Package.swift).
-    static let requiredVersion = "1.7.1"
+    static let requiredVersion = "1.8.0"
 
     /// A known-incompatible patch range: within this version's major.minor line, anything older
     /// is `.tooOld`. `nil` when no patch in the required line is known-bad. The last floor was
     /// 1.6.1 (#193): a 1.6.1-linked client called the `imagePlatforms` route
-    /// (apple/container#2422) that 1.6.0 daemons lack. The 1.7 line needs none: 1.7.1 is its
-    /// first release (#232).
+    /// (apple/container#2422) that 1.6.0 daemons lack. The 1.8 line needs none: 1.8.0 is its
+    /// first release.
     static let patchFloor: String? = nil
 
     /// One-line, hand-written summary of what `requiredVersion` adds — shown on the
@@ -28,7 +28,7 @@ nonisolated enum ContainerCompatibility {
     /// this by hand alongside `requiredVersion` bumps; it's not generated from upstream's
     /// changelog.
     static let requiredVersionRationale =
-        "Fixes image builds with the newer BuildKit builder and build steps that need the whole build context, and adds default DNS settings for containers."
+        "Fixes security issues in container filesystem handling, including export, and protects new volumes from corruption when your Mac restarts."
 
     /// How an incompatible install relates to the required version. `tooOld` is fixable in place
     /// with the upstream update script; `tooNew` (newer major) is not — downgrading requires a
@@ -73,8 +73,8 @@ nonisolated enum ContainerCompatibility {
     }
 
     /// Same major.minor as `requiredVersion` (so `mismatch` sees it as fully compatible and
-    /// never blocks the app) but behind the exact pinned patch — e.g. daemon 1.7.1 against a
-    /// Berthly pinned to `requiredVersion` 1.7.2. `mismatch` ignores patch above `patchFloor`, so this
+    /// never blocks the app) but behind the exact pinned patch — e.g. daemon 1.8.0 against a
+    /// Berthly pinned to `requiredVersion` 1.8.1. `mismatch` ignores patch above `patchFloor`, so this
     /// is the only check that notices; without it, a patch-gated capability (`isAtLeast`) can
     /// sit unreachable with no signal why. Drives the System page's non-blocking "Update
     /// available" affordance, distinct from the hard `.versionMismatch` gate that `mismatch` drives.

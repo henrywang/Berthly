@@ -3,7 +3,7 @@
 How Berthly's GUI maps onto [Apple's `container`](https://github.com/apple/container)
 CLI, subcommand by subcommand — and the few places it deliberately doesn't.
 
-> Audited against **container CLI 1.7.1** (2026-11-12). When a change closes or
+> Audited against **container CLI 1.8.0** (2026-12-23). When a change closes or
 > opens a gap, update this file in the same commit.
 
 ## Containers
@@ -60,6 +60,12 @@ and **Recreate with Latest Image** on a container (pull, then delete/recreate
 from its stored configuration, restoring the prior run state) — the CLI would
 need a manual `pull` + `delete` + a re-typed `run` for the same result.
 
+Like the CLI since 1.8.0
+([apple/container#2628](https://github.com/apple/container/pull/2628)), Load and
+Commit refuse an archive that would replace the init or builder image. The
+upstream check is in the `image load` command rather than `ClientImage.load`, so
+Berthly runs its own copy (`ImageArchiveIndex`).
+
 ## Registries
 
 `login`, `logout`, `list` — the Registries page, using the same Keychain
@@ -84,6 +90,13 @@ sheets, and Prune… in the Networks toolbar. Volume pruning stays behind its
 own explicitly-confirmed action (System → Disk Usage): an unattached volume
 can hold real data, so it never rides along with bulk cleanup.
 
+Since 1.8.0 the daemon creates named volumes with ordered journaling unless the
+`journal` option says otherwise
+([apple/container#2588](https://github.com/apple/container/pull/2588)). Berthly
+doesn't send that option, so its new volumes are journaled; `journal=none` and
+the other modes stay a CLI affair. Existing volumes keep the mode they were
+created with.
+
 ## Builder
 
 `start`, `stop`, `status`, `delete` — the System page's Builder section
@@ -97,6 +110,12 @@ bootstraps the buildkit container itself, never invoking either command
 (verified against a 1.6.1 daemon in #196). Like the CLI, it gives the builder
 the `[container.dns]` defaults, or the network gateway's resolver when none are
 set, and recreates the builder when its DNS changes (#233).
+
+1.8.0 made the builder's debug mode opt-in
+([apple/container#2621](https://github.com/apple/container/pull/2621)), because
+it opens unauthenticated debug endpoints. Berthly follows `[build] debug` in
+`config.toml` (default off) and recreates a builder whose debug setting differs,
+as the CLI does. The per-command `--debug` has no GUI equivalent.
 
 ## System
 
@@ -130,12 +149,17 @@ to the CLI:
   volumes), reclaiming unused blocks from their sparse backing images — no
   data is deleted, so it's unrelated to `delete`/`prune`. It's the same trim
   behind Disk Usage's reclaimable-space numbers, but scoped to one running
-  container rather than something the disk view can drive. Reachable over
+  container rather than something the disk view can drive. Since 1.8.0 the
+  runtime also does this hourly on its own
+  ([#2380](https://github.com/apple/container/pull/2380)). Reachable over
   the same XPC client Berthly already uses (`ContainerClient.clean(id:)`);
   a niche maintenance op, not exposed.
 - **`--publish-socket`** on run/create — forwarding a Unix socket
   host↔container is niche enough to omit from the sheet (the sole run flag
   not exposed).
+- **`list --label`** — new in 1.8.0
+  ([apple/container#2435](https://github.com/apple/container/pull/2435)). A
+  scripting filter; the Compute list has its own search.
 - **`builder start -c/-m`** — the GUI starts the builder with the configured
   default resources; change them via system properties instead.
 - **`logs -n`** — the viewer streams the full log with follow/filter and an
