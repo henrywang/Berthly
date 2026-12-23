@@ -10,3 +10,9 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    groups:
+      # init and analyze must run at the same version; ungrouped, each got its
+      # own half-bump PR (#264-#269).
+      codeql-action:
+        patterns:
+          - "github/codeql-action/*"
