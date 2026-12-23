@@ -152,6 +152,9 @@
     "Add a volume, or one created by a container will appear here." : {
 
     },
+    "Add an Anthropic API key to use this" : {
+
+    },
     "Add capabilities" : {
 
     },
@@ -165,6 +168,9 @@
 
     },
     "Advanced" : {
+
+    },
+    "AI" : {
 
     },
     "ALIASES" : {
@@ -182,6 +188,12 @@
     "Anonymous pull — no sign-in needed. Short names resolve against %@." : {
 
     },
+    "Anthropic API Key" : {
+
+    },
+    "API key saved in your Keychain" : {
+
+    },
     "Apply" : {
 
     },
@@ -192,6 +204,9 @@
 
     },
     "arm64" : {
+
+    },
+    "Ask Claude what went wrong, using your own Anthropic API key" : {
 
     },
     "Attach and show output" : {
@@ -210,6 +225,9 @@
 
     },
     "Berthly" : {
+
+    },
+    "Berthly couldn't read %@, so values from there may not be hidden above." : {
 
     },
     "Berthly downloads Apple's signed installer package from GitHub, verifies it, and installs it. You'll be asked for your admin password." : {
@@ -425,10 +443,16 @@
     "Couldn't Change Login Item" : {
 
     },
+    "Couldn't Update the API Key" : {
+
+    },
     "CPUs" : {
 
     },
     "Create" : {
+
+    },
+    "Create a key at platform.claude.com and save it in Settings → AI. Berthly keeps it in your Keychain, and Anthropic bills each diagnosis to your account." : {
 
     },
     "Create Machine" : {
@@ -510,6 +534,18 @@
 
     },
     "Details unavailable" : {
+
+    },
+    "Diagnose with AI" : {
+
+    },
+    "Diagnose with AI…" : {
+
+    },
+    "Diagnosing…" : {
+
+    },
+    "Diagnosis failed" : {
 
     },
     "Direction" : {
@@ -939,6 +975,9 @@
     "Open Machine" : {
 
     },
+    "Open Settings…" : {
+
+    },
     "Operation Failed" : {
 
     },
@@ -1122,6 +1161,9 @@
     "Removing old container…" : {
 
     },
+    "Replace" : {
+
+    },
     "Replacing the container — this step can't be cancelled." : {
 
     },
@@ -1197,6 +1239,9 @@
     "RW" : {
 
     },
+    "Save" : {
+
+    },
     "Save failed" : {
 
     },
@@ -1222,6 +1267,9 @@
 
     },
     "Select a section" : {
+
+    },
+    "Send to Anthropic" : {
 
     },
     "Set as Default" : {
@@ -1456,6 +1504,9 @@
     "Terminal Theme" : {
 
     },
+    "The answer was cut off because it reached the length limit." : {
+
+    },
     "The build keeps running; find it under the Builds toolbar indicator" : {
 
     },
@@ -1505,6 +1556,9 @@
           }
         }
       }
+    },
+    "This is exactly what will be sent to Anthropic. Check it for anything private that wasn't hidden." : {
+
     },
     "This network has %lld endpoint%@. Deleting it may disrupt connectivity." : {
       "localizations" : {
@@ -1609,6 +1663,9 @@
 
     },
     "Use docker.io/%@" : {
+
+    },
+    "Used only by \"Diagnose with AI\" on a failed build or run. Berthly shows you exactly what it will send, with secrets hidden, and sends nothing until you confirm. Anthropic bills each diagnosis to your account." : {
 
     },
     "User" : {

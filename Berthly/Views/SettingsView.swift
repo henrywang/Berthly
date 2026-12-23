@@ -4,8 +4,8 @@
 import ServiceManagement
 import SwiftUI
 
-/// Berthly's macOS Settings scene (⌘,): General (launch at login, menu bar icon) and
-/// Terminal (theme) tabs.
+/// Berthly's macOS Settings scene (⌘,): General (launch at login, menu bar icon),
+/// Terminal (theme), and AI (API key) tabs.
 struct SettingsView: View {
     var body: some View {
         TabView {
@@ -13,6 +13,8 @@ struct SettingsView: View {
                 .tabItem { Label("General", systemImage: "gearshape") }
             TerminalSettingsTab()
                 .tabItem { Label("Terminal", systemImage: "terminal") }
+            AISettingsTab()
+                .tabItem { Label("AI", systemImage: "sparkles") }
         }
         .frame(width: 400)
     }
@@ -188,7 +190,70 @@ private struct ThemeRow: View {
     }
 }
 
+// MARK: - AI
+
+private struct AISettingsTab: View {
+    @Environment(DiagnosisService.self) private var diagnosis
+    @State private var key = ""
+    @State private var errorMessage: String?
+
+    private var canSave: Bool { !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    var body: some View {
+        Form {
+            Section {
+                if diagnosis.hasKey {
+                    HStack {
+                        Label("API key saved in your Keychain", systemImage: "checkmark.circle.fill")
+                            .accessibilityIdentifier("aiKeySavedLabel")
+                        Spacer()
+                        Button("Remove") { perform { try diagnosis.removeKey() } }
+                            .buttonStyle(.borderless)
+                            .foregroundStyle(.red)
+                            .accessibilityIdentifier("aiKeyRemoveButton")
+                    }
+                }
+                HStack {
+                    NoAutoFillSecureField(text: $key, onSubmit: save)
+                        .accessibilityIdentifier("aiKeyField")
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 5)
+                        .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color(nsColor: .separatorColor), lineWidth: 0.5))
+                    Button(diagnosis.hasKey ? "Replace" : "Save", action: save)
+                        .disabled(!canSave)
+                        .accessibilityIdentifier("aiKeySaveButton")
+                }
+            } header: {
+                Text("Anthropic API Key")
+            } footer: {
+                Text("""
+                Used only by "Diagnose with AI" on a failed build or run. Berthly shows you exactly \
+                what it will send, with secrets hidden, and sends nothing until you confirm. Anthropic \
+                bills each diagnosis to your account.
+                """)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+        .errorAlert($errorMessage, title: "Couldn't Update the API Key")
+    }
+
+    private func save() {
+        guard canSave else { return }
+        perform {
+            try diagnosis.saveKey(key)
+            key = ""
+        }
+    }
+
+    private func perform(_ action: () throws -> Void) {
+        do { try action() } catch { errorMessage = error.localizedDescription }
+    }
+}
+
 #Preview {
     SettingsView()
         .environment(UpdaterService(startingUpdater: false))
+        .environment(DiagnosisService(storage: MockAPIKeyStorage(key: nil), transport: MockDiagnosis.transport))
 }

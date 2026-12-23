@@ -387,6 +387,10 @@ struct BuildImageSheet: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(3)
                     .accessibilityIdentifier("buildErrorMessage")
+                if let context = job.failureContext {
+                    Spacer(minLength: 0)
+                    DiagnoseButton(context: context)
+                }
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)

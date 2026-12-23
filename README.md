@@ -106,7 +106,7 @@ xcodebuild test -scheme Berthly -destination 'platform=macOS'
 
 Berthly is a local tool, and it behaves like one:
 
-- **Everything stays on your Mac.** Berthly talks to the local `container`
+- **Everything stays on your Mac** unless you send it. Berthly talks to the local `container`
   daemon over XPC. There is no telemetry, no analytics, and no crash
   reporting.
 - **Network traffic is limited to what you can see.** Image pulls, pushes,
@@ -116,9 +116,15 @@ Berthly is a local tool, and it behaves like one:
   release feed from this repo's GitHub Releases — disable it in Settings if
   you prefer), and downloading Apple's signed `container` installer when you
   use the guided install/upgrade flow.
+- **AI diagnosis is opt-in, every time.** "Diagnose with AI" on a failed build
+  or run needs your own Anthropic API key, which is stored in your Keychain.
+  It first shows exactly what would be sent (the command, exit code, and last
+  200 log lines, with env values and recognized credentials hidden), and
+  sends nothing to Anthropic until you confirm. Masking can't recognize every
+  secret, so check the preview.
 - **Registry credentials live in your macOS Keychain**, in the very same
   Keychain items `container registry login` uses. Berthly never stores
-  credentials anywhere else.
+  credentials outside the Keychain.
 - **Not sandboxed, by necessity.** Berthly manages the container daemon
   (XPC, `launchctl`) and works with your local files for builds and volume
   mounts — capabilities the App Sandbox doesn't allow. The code is open;

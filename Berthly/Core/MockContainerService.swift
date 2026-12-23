@@ -27,6 +27,9 @@ final class MockContainerService: ContainerServiceBase {
     /// (~1s per XCUITest query) left the follow-up `.exists` checks running after completion.
     var progressStageDelay: Duration = .milliseconds(1200)
 
+    /// Makes every build and run fail, for the failure UI (`UITEST_MOCK_FAILURES`).
+    var failsBuildsAndRuns = false
+
     init(dataset: MockDataset = .default) {
         super.init()
         daemonState = .connected
@@ -497,6 +500,11 @@ final class MockContainerService: ContainerServiceBase {
         options: BuildOptions,
         onLog: @MainActor @escaping (String) -> Void
     ) async throws {
+        if failsBuildsAndRuns {
+            onLog("#6 [4/4] RUN npm ci --omit=dev")
+            onLog("#6 npm error request to https://ci:mock-password@registry.example.com/pkg failed")
+            throw ContainerCLIError(exitCode: 1, message: "npm ci did not complete successfully: exit code: 1")
+        }
         let lines = [
             "#1 [internal] load build definition from \(options.dockerfilePath ?? "Dockerfile")",
             "#1 DONE 0.0s",
@@ -536,6 +544,9 @@ final class MockContainerService: ContainerServiceBase {
     @discardableResult
     override func runContainer(options: RunOptions, onLog: (@MainActor (String) -> Void)? = nil) async throws -> String {
         try await emitFakeProgress(["Fetching image… 12.0 MB / 45.0 MB", "Unpacking image…"], onLog: onLog)
+        if failsBuildsAndRuns {
+            throw ContainerCLIError(exitCode: 127, message: "exec: node: not found (API_TOKEN=mock-token)")
+        }
 
         let id = (options.name?.isEmpty == false ? options.name! : nil) ?? UUID().uuidString
         let ports = options.ports.compactMap { spec -> PortMapping? in
