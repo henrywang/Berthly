@@ -13,7 +13,7 @@ private final class RunState {
         /// diffing the service's container list against `preRunIDs` (the run itself refreshes
         /// the list before returning), which works even when the name was auto-generated.
         case success(reference: String, output: String, newContainerID: String?)
-        case failure(message: String)
+        case failure(message: String, context: FailureContext)
     }
 
     var isRunning = false
@@ -584,7 +584,7 @@ struct RunContainerSheet: View {
                 }
             }
 
-        case .failure(let msg):
+        case .failure(let msg, let context):
             SheetCallout(tint: .red, padding: 14) {
                 HStack(spacing: 12) {
                     Image(systemName: "xmark.circle.fill")
@@ -594,6 +594,8 @@ struct RunContainerSheet: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(6)
+                    Spacer(minLength: 0)
+                    DiagnoseButton(context: context)
                 }
             }
 
@@ -740,7 +742,10 @@ struct RunContainerSheet: View {
             } catch is CancellationError {
                 state.result = nil
             } catch {
-                state.result = .failure(message: error.localizedDescription)
+                state.result = .failure(
+                    message: error.localizedDescription,
+                    context: FailureContext(operation: .run(options), error: error, logLines: state.logLines)
+                )
             }
             state.isRunning = false
             state.runTask = nil

@@ -29,6 +29,8 @@ final class BuildJob: Identifiable {
 
     let id = UUID()
     let reference: String
+    /// What was asked for, so a failure can be diagnosed; may hold secrets, so never log it.
+    let options: BuildOptions?
     let startedAt = Date()
     private(set) var finishedAt: Date?
     private(set) var logLines: [LogLine] = []
@@ -41,11 +43,17 @@ final class BuildJob: Identifiable {
     /// The running build task. Held so `cancel` works; cleared when the build ends.
     fileprivate var task: Task<Void, Never>?
 
-    init(reference: String) {
+    init(reference: String, options: BuildOptions? = nil) {
         self.reference = reference
+        self.options = options
     }
 
     var isFinished: Bool { status != .building }
+
+    var failureContext: FailureContext? {
+        guard case .failed(let message) = status, let options else { return nil }
+        return FailureContext(operation: .build(options), exitCode: nil, message: message, logLines: logLines.map(\.text))
+    }
 
     func appendLog(_ text: String) {
         logLines.append(LogLine(text: text))
@@ -107,7 +115,7 @@ final class BuildJobManager {
     /// the build context is persisted for Rebuild, same as the old in-sheet flow.
     @discardableResult
     func start(options: BuildOptions, service: ContainerServiceBase) -> BuildJob {
-        let job = BuildJob(reference: options.reference)
+        let job = BuildJob(reference: options.reference, options: options)
         jobs.insert(job, at: 0)
         // The task owns `job` until it ends, even after `cancel(_:)` drops it from the list; the
         // `job.task = nil` below breaks that cycle. Only the log callback is weak, so a late call

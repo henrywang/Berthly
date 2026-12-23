@@ -43,6 +43,7 @@ struct BerthlyApp: App {
     @State private var menuBarBridge: MenuBarBridge
     private let spotlightIndexer = SpotlightIndexer()
     @State private var buildJobManager = BuildJobManager()
+    @State private var diagnosisService = Self.makeDiagnosisService()
     /// Sparkle self-updater (PLAN/UPGRADE.md). Not started under tests, so nothing can hit the
     /// update feed or pop update UI mid-test.
     @State private var updaterService = UpdaterService(
@@ -85,7 +86,15 @@ struct BerthlyApp: App {
         if let stageMilliseconds = env["UITEST_MOCK_PROGRESS_STAGE_MS"].flatMap(Int.init) {
             mock.progressStageDelay = .milliseconds(stageMilliseconds)
         }
+        mock.failsBuildsAndRuns = env["UITEST_MOCK_FAILURES"] != nil
         return mock
+    }
+
+    /// Mock mode never touches the real Keychain or Anthropic's API; `UITEST_ANTHROPIC_KEY` seeds a key.
+    private static func makeDiagnosisService() -> DiagnosisService {
+        let env = ProcessInfo.processInfo.environment
+        guard env["UITEST_USE_MOCK_SERVICE"] != nil else { return DiagnosisService() }
+        return DiagnosisService(storage: MockAPIKeyStorage(key: env["UITEST_ANTHROPIC_KEY"]), transport: MockDiagnosis.transport)
     }
 
     var body: some Scene {
@@ -94,6 +103,7 @@ struct BerthlyApp: App {
                 .environment(service)
                 .environment(menuBarBridge)
                 .environment(buildJobManager)
+                .environment(diagnosisService)
                 .disableAnimationsInUITests()
         }
         .defaultSize(width: 1200, height: 780)
@@ -130,6 +140,7 @@ struct BerthlyApp: App {
         Settings {
             SettingsView()
                 .environment(updaterService)
+                .environment(diagnosisService)
         }
     }
 }

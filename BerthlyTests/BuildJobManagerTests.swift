@@ -54,6 +54,22 @@ struct BuildJobManagerTests {
         BuildOptions(reference: "local/test:1.0", contextPath: "/tmp/ctx")
     }
 
+    @Test func onlyAFailedBuildOffersAFailureContext() async throws {
+        let service = ScriptedBuildService()
+        let manager = makeManager()
+        let succeeded = manager.start(options: options, service: service)
+        #expect(succeeded.failureContext == nil)
+        await succeeded.waitUntilFinished()
+        #expect(succeeded.failureContext == nil)
+
+        service.behavior = .fail(message: "RUN failed: exit code: 7")
+        let failed = manager.start(options: options, service: service)
+        await failed.waitUntilFinished()
+        let context = try #require(failed.failureContext)
+        #expect(context.exitCode == 7)
+        #expect(context.logLines == ["step 1/2"])
+    }
+
     @Test func successfulBuildFinishesAndSavesContext() async {
         let service = ScriptedBuildService()
         let manager = makeManager()
