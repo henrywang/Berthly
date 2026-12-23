@@ -20,8 +20,10 @@ struct ImageArchiveIndexTests {
         for (path, name) in files {
             let url = layout.appendingPathComponent(path)
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            // Decoding a `Descriptor` rejects anything but a full sha256 digest.
+            let digest = "sha256:" + String(repeating: "a", count: 64)
             let index = """
-            {"schemaVersion":2,"manifests":[{"mediaType":"application/vnd.oci.image.manifest.v1+json","digest":"sha256:abc","size":1,\
+            {"schemaVersion":2,"manifests":[{"mediaType":"application/vnd.oci.image.manifest.v1+json","digest":"\(digest)","size":1,\
             "annotations":{"org.opencontainers.image.ref.name":"\(name)"}}]}
             """
             try Data(index.utf8).write(to: url)
