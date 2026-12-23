@@ -18,6 +18,7 @@ struct SystemPropertyMappingTests {
 
         #expect(byKey["build.rosetta"] == "true")
         #expect(byKey["build.cpus"] == "2")
+        #expect(byKey["build.debug"] == "false")
         #expect(byKey["container.cpus"] == "4")
         #expect(byKey["registry.domain"] == "docker.io")
         #expect(byKey["machine.home-mount"] == "rw")

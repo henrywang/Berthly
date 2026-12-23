@@ -151,7 +151,7 @@ extension LiveContainerService {
     }
 
     /// Replica of `ContainerBuild.Builder.start` (public since 1.6.0, apple/container#2298): reuses
-    /// a running/stopped "buildkit" container when its image/cpu/memory/ssh/DNS still match, otherwise
+    /// a running/stopped "buildkit" container when its image/cpu/memory/ssh/DNS/debug still match, otherwise
     /// (re)creates it with the CLI's mounts, network, and kernel, then bootstraps the shim. Not
     /// called directly (#210): upstream reports "Fetching BuildKit image" even when it does no
     /// work, which breaks the `onLog` "did work" signal `dialOrStartBuilder` relies on, and it
@@ -180,12 +180,13 @@ extension LiveContainerService {
         )
         let wantsSSH = Self.resolveBuilderSSH(requested: ssh)
         let dns = Self.builderDNS(defaults: containerSystemConfig.container.dns)
+        let debug = containerSystemConfig.build.debug
 
         let client = ContainerClient()
         let builderContainerId = ContainerBuild.Builder.builderContainerId
         if let existing = try? await client.get(id: builderContainerId) {
             let needsRecreate = Self.builderNeedsRecreate(
-                existing.configuration, image: builderImage, resources: resources, ssh: wantsSSH, dns: dns
+                existing.configuration, image: builderImage, resources: resources, ssh: wantsSSH, dns: dns, debug: debug
             )
             switch existing.status {
             case .running:
@@ -218,7 +219,7 @@ extension LiveContainerService {
         }
 
         let useRosetta = containerSystemConfig.build.rosetta
-        let shimArguments = ["--debug", "--vsock", useRosetta ? nil : "--enable-qemu"].compactMap { $0 }
+        let shimArguments = Self.builderShimArguments(debug: debug, useRosetta: useRosetta)
 
         guard ManagedContainer.nameValid(builderContainerId) else {
             throw ContainerizationError(.invalidArgument, message: "container ID \(builderContainerId) is not a valid container ID")
@@ -294,16 +295,25 @@ extension LiveContainerService {
         )
     }
 
+    /// `--debug` also opens pprof (:10000) and BuildKit's debug endpoint (:10001) without
+    /// authentication on every interface of the builder. Berthly passed it unconditionally, as
+    /// upstream did, until container 1.8.0 made it opt-in through `[build] debug`
+    /// (apple/container#2621).
+    nonisolated static func builderShimArguments(debug: Bool, useRosetta: Bool) -> [String] {
+        [debug ? "--debug" : nil, "--vsock", useRosetta ? nil : "--enable-qemu"].compactMap { $0 }
+    }
+
     /// `config.ssh` gates the host↔guest agent-socket forwarding itself and is set only at
     /// creation — bootstrapBuilderShim's SSH_AUTH_SOCK env var just tells the shim where to look —
-    /// so flipping ssh needs a recreate like an image/cpu/memory/DNS change. Unlike upstream, managed
+    /// so flipping ssh needs a recreate like an image/cpu/memory/DNS/debug change. Unlike upstream, managed
     /// env (`BUILDKIT_COLORS`/`NO_COLOR`) is ignored; see `startBuilderContainer`.
     nonisolated static func builderNeedsRecreate(
         _ existing: ContainerConfiguration,
         image: String,
         resources: ContainerConfiguration.Resources,
         ssh: Bool,
-        dns: ContainerConfiguration.DNSConfiguration
+        dns: ContainerConfiguration.DNSConfiguration,
+        debug: Bool
     ) -> Bool {
         // `?? .init()` (nameservers `1.1.1.1`) copies upstream's `dnsConfigurationChanged`, so the
         // CLI and Berthly agree on when a builder is stale instead of recreating each other's.
@@ -312,6 +322,7 @@ extension LiveContainerService {
             || existing.resources.cpus != resources.cpus
             || existing.resources.memoryInBytes != resources.memoryInBytes
             || existing.ssh != ssh
+            || existing.initProcess.arguments.contains("--debug") != debug
             || existingDNS.nameservers != dns.nameservers
             || existingDNS.domain != dns.domain
             || existingDNS.searchDomains != dns.searchDomains

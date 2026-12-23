@@ -14,14 +14,15 @@ struct BuilderRecreateTests {
 
     private func existing(image: String? = nil, cpus: Int = 2, memory: UInt64 = 2_147_483_648,
                           ssh: Bool = false, environment: [String] = ["PATH=/usr/bin"],
-                          dns: ContainerConfiguration.DNSConfiguration? = .init(nameservers: [])) -> ContainerConfiguration {
+                          dns: ContainerConfiguration.DNSConfiguration? = .init(nameservers: []),
+                          arguments: [String] = ["--vsock"]) -> ContainerConfiguration {
         let description = ImageDescription(
             reference: image ?? self.image,
             descriptor: Descriptor(mediaType: MediaTypes.index, digest: "sha256:abc", size: 1)
         )
         var config = ContainerConfiguration(
             id: "buildkit", image: description,
-            process: ProcessConfiguration(executable: "/usr/local/bin/container-builder-shim", arguments: [], environment: environment)
+            process: ProcessConfiguration(executable: "/usr/local/bin/container-builder-shim", arguments: arguments, environment: environment)
         )
         config.resources.cpus = cpus
         config.resources.memoryInBytes = memory
@@ -37,8 +38,8 @@ struct BuilderRecreateTests {
         return resources
     }
 
-    private func needsRecreate(_ config: ContainerConfiguration) -> Bool {
-        LiveContainerService.builderNeedsRecreate(config, image: image, resources: wanted, ssh: false, dns: wantedDNS)
+    private func needsRecreate(_ config: ContainerConfiguration, debug: Bool = false) -> Bool {
+        LiveContainerService.builderNeedsRecreate(config, image: image, resources: wanted, ssh: false, dns: wantedDNS, debug: debug)
     }
 
     @Test func matchingBuilderIsReused() {
@@ -74,6 +75,20 @@ struct BuilderRecreateTests {
         // against empty desired nameservers it counts as changed; matching it keeps the CLI and
         // Berthly from recreating each other's builder.
         #expect(needsRecreate(existing(dns: nil)))
+    }
+
+    // The first case is also the one-time recreate of builders made by Berthly 1.7.2 and earlier,
+    // which always passed `--debug`.
+    @Test func debugMismatchRecreates() {
+        #expect(needsRecreate(existing(arguments: ["--debug", "--vsock"])))
+        #expect(needsRecreate(existing(), debug: true))
+        #expect(!needsRecreate(existing(arguments: ["--debug", "--vsock"]), debug: true))
+    }
+
+    @Test func shimDebugIsOptIn() {
+        #expect(LiveContainerService.builderShimArguments(debug: false, useRosetta: true) == ["--vsock"])
+        #expect(LiveContainerService.builderShimArguments(debug: false, useRosetta: false) == ["--vsock", "--enable-qemu"])
+        #expect(LiveContainerService.builderShimArguments(debug: true, useRosetta: true) == ["--debug", "--vsock"])
     }
 
     @Test func managedColorEnvDifferencesDoNotRecreate() {
