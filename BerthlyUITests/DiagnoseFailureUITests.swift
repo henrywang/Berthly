@@ -39,7 +39,8 @@ final class DiagnoseFailureUITests: XCTestCase {
         XCTAssertTrue(imageField.waitForExistence(timeout: 5))
         imageField.click()
         imageField.typeText("local/web:1.4")
-        app.windows.buttons["runSubmitButton"].click()
+        // Return, not a click: on CI this footer button's click fell back to a stale center point.
+        app.typeKey(.return, modifierFlags: [])
 
         let diagnose = app.buttons["diagnoseButton"]
         XCTAssertTrue(diagnose.waitForExistence(timeout: 5))
